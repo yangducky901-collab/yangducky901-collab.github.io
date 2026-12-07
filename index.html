@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>制革词汇 · 记忆卡 / Leather Term Cards</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1B416F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="制革词汇">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="hrow">
+      <div class="brand">
+        <div class="logo-plate"><img src="assets/logo.png" alt="DECISION 德赛尔"></div>
+        <div class="brand-text">
+          <h1>制革词汇 · 记忆卡</h1>
+          <span class="sub">Leather &amp; Fur Term Cards · DECISION 德赛尔</span>
+        </div>
+      </div>
+      <div class="hactions">
+        <button class="ghost" id="installBtn">安装到手机</button>
+        <button class="ghost" id="themeBtn" title="切换深浅色">◐ 主题</button>
+        <button class="ghost" id="resetBtn" title="清空学习进度">重置进度</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-view="library">词库 / Library</button>
+      <button class="tab" data-view="study">今日学习 / Study</button>
+      <button class="tab" data-view="stats">复习与统计 / Progress</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ============ 词库 ============ -->
+<section class="view active" id="view-library">
+  <div class="card">
+    <h2>重点记忆词库</h2>
+    <p class="hint">来源：<code>专业英语.xlsx</code> 三个子表（276 条），另补充《皮革工业术语汇总》PDF（439 条）与《毛皮工业术语汇总》PDF（284 条），共 <b>999 条</b>。点开关可决定哪些词书进入今日学习。</p>
+    <div class="grid" id="bookGrid"></div>
+    <div class="warnbox">数据已做轻量清洗：去除首尾空格、过滤空白行与章节标题行、判题不区分大小写；一词多译（如 <code>Matt / Dull</code>）接受任一答案。<b>「毛皮术语汇总」为纯中文术语</b>（原 PDF 无英文对照），翻面看别称与分类后直接评分，不参与中英互译判题。原始文件全程只读，未修改。</div>
+  </div>
+
+  <div class="card">
+    <h2>查词</h2>
+    <p class="hint">在已启用的词书里搜索中文或英文。</p>
+    <div class="row"><input type="text" id="searchInput" placeholder="试试输入：烫平 / Crust / 无铬鞣"></div>
+    <div class="searchlist" id="searchList"><div class="empty">输入关键词开始查找</div></div>
+  </div>
+
+  <div class="card">
+    <h2>导入自己的词表</h2>
+    <p class="hint">CSV / TXT，三列：<code>中文,对应英文,备注</code>（备注可留空，第一行若为表头会自动跳过）。导入后作为「自定义」词书参与记忆。</p>
+    <div class="row">
+      <input type="file" id="csvFile" accept=".csv,.txt,.tsv">
+      <button id="clearCustom" class="ghost">清空自定义</button>
+      <span id="importMsg" style="font-size:12px;color:var(--muted)"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 学习 ============ -->
+<section class="view" id="view-study">
+  <div class="card">
+    <div class="study-top">
+      <div>今日进度 <b id="todayCount">0 / 10</b></div>
+      <div class="row">
+        <label class="fld">方向
+          <select id="modeSel">
+            <option value="c2e">看中文 → 说英文</option>
+            <option value="e2c">看英文 → 说中文</option>
+          </select>
+        </label>
+        <label class="fld">每日
+          <select id="dailySel"><option>5</option><option selected>10</option><option>20</option><option>30</option></select>
+        </label>
+        <button class="ghost" id="shuffleBtn">换一批</button>
+      </div>
+    </div>
+    <div class="bar"><i id="progressBar" style="width:0%"></i></div>
+
+    <div id="studyArea">
+      <div class="flipcard" id="flipCard">
+        <div class="front">
+          <div class="flabel" id="qLabel">中文 · 说出英文术语</div>
+          <div class="qbig" id="qText"></div>
+          <div class="meta">点击卡片翻面看答案</div>
+        </div>
+        <div class="back">
+          <div class="flabel" id="aLabel">对应英文</div>
+          <div class="abig" id="aText"></div>
+          <div class="note" id="aNote"></div>
+          <div class="meta" id="aMeta"></div>
+        </div>
+      </div>
+
+      <div class="recall">
+        <input type="text" id="recallInput" placeholder="先自己回忆一下，输入答案后回车（可跳过）">
+        <button id="checkBtn">检查</button>
+      </div>
+      <div class="checkmsg" id="checkMsg"></div>
+
+      <div class="grades">
+        <button class="g-again" data-grade="again">忘了 <small>1 天</small></button>
+        <button class="g-hard" data-grade="hard">模糊 <small>稍后</small></button>
+        <button class="g-good" data-grade="good">认识 <small>拉长间隔</small></button>
+      </div>
+
+      <details class="ai" id="aiPanel">
+        <summary>AI 语境 · 例句 / 小故事 / 易混词</summary>
+        <div class="ai-body">
+          <div class="ai-tag">示例内容 · 接入模型后自动替换为 AI 生成</div>
+          <div class="ai-item"><b>例句 Example</b><div id="aiExample"></div></div>
+          <div class="ai-item"><b>生词小故事 Story</b><div id="aiStory"></div></div>
+          <div class="ai-item"><b>易混词辨析 Confusable</b><div id="aiConf"></div></div>
+          <button class="ghost" id="regenBtn" style="margin-top:4px">换一批语境（示例）</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="empty" id="studyEmpty" style="display:none">
+      今天的队列已完成 🎉<br><br>
+      <button class="primary" id="goStats">看看统计</button>
+      <button id="goReview">立刻复习到期词</button>
+    </div>
+  </div>
+  <div class="warnbox">调度规则：间隔重复（简化版）。「忘了」重置为 1 天，「模糊」间隔 ×1.2，「认识」按 2→4→7→15→30→60→120 天阶梯拉长。全部数据只存在本机浏览器。</div>
+</section>
+
+<!-- ============ 统计 ============ -->
+<section class="view" id="view-stats">
+  <div class="card">
+    <h2>学习概览</h2>
+    <p class="hint" id="statsDate"></p>
+    <div class="stats" id="statCards"></div>
+    <div class="row" style="margin-top:4px">
+      <button class="primary" id="startReview">开始复习到期词</button>
+      <button id="startNew">继续学新词</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>掌握度分布</h2>
+    <p class="hint">按每个词条的复习阶段划分。</p>
+    <div class="dist" id="distBar"></div>
+    <div class="legend">
+      <span><i style="background:#C6D9F1"></i>新词</span>
+      <span><i style="background:#4383D1"></i>学习中</span>
+      <span><i style="background:#1B416F"></i>已掌握</span>
+    </div>
+  </div>
+  <div class="card">
+    <h2>近 7 天</h2>
+    <p class="hint">每天完成的卡片数。</p>
+    <div class="week" id="weekChart"></div>
+  </div>
+</section>
+
+<footer>
+  词库：专业英语.xlsx 三个子表（276 条）+《皮革工业术语汇总》PDF（439 条）+《毛皮工业术语汇总》PDF（284 条），共 999 条<br>
+  数据保存在本机浏览器 localStorage · 尚未接入在线模型与云同步
+</footer>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+
+<div class="modal" id="installModal" style="display:none">
+  <div class="modal-box">
+    <h2>安装到手机</h2>
+    <span class="install-badge">PWA · 独立图标 · 离线可用</span>
+    <div id="installHelpBody"></div>
+    <div class="row" style="margin-top:18px;justify-content:flex-end">
+      <button id="installNow" class="primary">立即安装</button>
+      <button id="installModalClose">关闭</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
